@@ -33,7 +33,7 @@ HTTP 的 `POST /session` 接收 `role` 与 `password`，业务指令由 `POST /c
 
 ## 在线接口
 
-召回受限于寄售协议、取货日、上车通道和地点。材质/分类与尺寸通路分别排序融合。预留与取货复核均即时重验并落库。
+召回受限于寄售协议、取货日、上车通道和地点。材质/分类与尺寸通路分别排序融合。预留与取货复核均即时重验并落库。整提还要求柜宽不超过交接仓登记的仓门宽度；超宽柜可拆提，门扇装箱、开箱留仓与门口放行由 `reserve-split-collection`、`inspect-collection-box`、`open-collection-box`、`release-split-collection` 完成。
 
 ```sh
 python3 -m app call recall-collectable-furniture --body '{"query": "oak desk", "day": "2026-12-10", "vehicle_width_cm": 90}'

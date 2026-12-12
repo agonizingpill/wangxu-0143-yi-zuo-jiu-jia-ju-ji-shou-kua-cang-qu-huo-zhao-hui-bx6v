@@ -71,3 +71,10 @@ OPERATIONS['reserve-furniture-collection'] = (consignment_recall.reserve, TEAM)
 OPERATIONS['block-furniture-sale'] = (consignment_recall.block, ADMIN)
 OPERATIONS['verify-furniture-permit'] = (consignment_recall.verify, ALL)
 NO_REPLAY = NO_REPLAY | {'reserve-furniture-collection','verify-furniture-permit'}
+
+from domain import split_collection
+OPERATIONS['reserve-split-collection'] = (split_collection.reserve_split, TEAM)
+OPERATIONS['inspect-collection-box'] = (split_collection.inspect_box, ALL)
+OPERATIONS['open-collection-box'] = (split_collection.open_box, TEAM)
+OPERATIONS['release-split-collection'] = (split_collection.release, TEAM)
+NO_REPLAY = NO_REPLAY | {'reserve-split-collection','inspect-collection-box','open-collection-box','release-split-collection'}

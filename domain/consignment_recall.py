@@ -71,6 +71,8 @@ def query(conn, body, role):
         item = eligibility(conn,row['ref'],day)
         if item is None or item.depot['street_km']>radius or item.lot['transfer_width']>width:
             continue
+        if item.lot['transfer_width']>item.depot['gate_cm']:
+            continue
         if active_reservation(conn,item.lot['ref']):
             continue
         matches.setdefault(item.lot['ref'],item)
@@ -93,7 +95,8 @@ def reserve(conn,body,role):
     except ValueError:
         raise BusinessError('Enter a collection calendar day',400,code='invalid_collect_day') from None
     found = eligibility(conn,checkout,day)
-    if found is None or found.lot['revision'] != seen or found.lot['transfer_width'] > width:
+    if found is None or found.lot['revision'] != seen or found.lot['transfer_width'] > width \
+            or found.lot['transfer_width'] > found.depot['gate_cm']:
         raise BusinessError('Recall view no longer satisfies pickup requirements',code='stale_fulfillment')
     lot = found.lot['ref']
     prior = active_reservation(conn,lot)
@@ -106,8 +109,8 @@ def reserve(conn,body,role):
     if count >= found.slot['slots']:
         raise BusinessError('No staffed collection slot remains',code='pickup_capacity')
     begin = sha256(f'{checkout}\0{buyer}\0{seen}\0{day}'.encode()).hexdigest()[:24]
-    conn.execute('INSERT INTO collection_permits VALUES(?,?,?,?,?,?,?,0)',
-                 (begin,lot,buyer,day.isoformat(),checkout,seen,found.slot['ref']))
+    conn.execute('INSERT INTO collection_permits(permit,lot,holder,day,handoff,lot_revision,calendar,canceled,kind) VALUES(?,?,?,?,?,?,?,0,?)',
+                 (begin,lot,buyer,day.isoformat(),checkout,seen,found.slot['ref'],'whole'))
     return {'status':'reserved','permit':begin,'lot':lot}
 
 
@@ -129,4 +132,6 @@ def verify(conn,body,role):
     item = eligibility(conn,prior['handoff'],date.fromisoformat(prior['day']))
     if item is None or item.lot['revision'] != prior['lot_revision']:
         return {'status':'invalid','reason':'source_revised'}
+    if prior['kind'] != 'split' and item.lot['transfer_width'] > item.depot['gate_cm']:
+        return {'status':'invalid','reason':'exceeds_depot_gate'}
     return {'status':'collectable','depot':item.depot['depot_name'],'day':prior['day'],'door_width':item.checkout['safe_cm']}
